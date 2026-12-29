@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demonstração ClimaRota</title>
+<meta name="claude:search" content="Demonstração interativa de app para técnicos de ar-condicionado e pequenas equipes de climatização. Mostra clientes que precisam de limpeza periódica, a rota do dia com mapa simplificado, agendamentos e um caixa com Pix, dinheiro e cartão. Dados fictícios salvos no navegador, em tela de celular.">
+<style>
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{
+  --azul:#0B2A4A;
+  --azul-2:#134B8A;
+  --azul-claro:#E8F0FA;
+  --fundo:#F3F6FA;
+  --branco:#FFFFFF;
+  --texto:#0F1F33;
+  --texto-2:#4A5D75;
+  --linha:#D7E0EC;
+  --laranja:#C2410C;
+  --laranja-claro:#FF8A3D;
+  --laranja-fundo:#FFF1E8;
+  --ok-fg:#166534; --ok-bg:#DCFCE7;
+  --alerta-fg:#92400E; --alerta-bg:#FEF3C7;
+  --erro-fg:#991B1B; --erro-bg:#FEE2E2;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+html{background:#D5E0EC}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--texto);line-height:1.45;-webkit-font-smoothing:antialiased}
+.app{position:relative;min-height:100%;max-width:430px;margin:0 auto;background:var(--fundo);padding:32px 0 92px;box-shadow:0 0 0 1px #BFCDDE}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--laranja-claro);outline-offset:2px}
+.faixa{position:fixed;top:0;left:0;right:0;z-index:40;height:32px;display:flex;align-items:center;justify-content:center;background:var(--laranja-claro);color:var(--azul);font-size:12.5px;font-weight:700;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topo{position:sticky;top:32px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--azul);color:#fff;padding:6px 12px 6px 16px;min-height:56px}
+.marca{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:.2px}
+.btn-restaurar{min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--laranja-claro);background:transparent;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.conteudo{padding:16px 16px 8px}
+h1{font-size:23px;line-height:1.2;margin:2px 0 14px;color:var(--azul);text-wrap:balance}
+h2{font-size:17px;line-height:1.3;margin:22px 0 4px;color:var(--azul);text-wrap:balance}
+h3{font-size:15px;margin:18px 0 4px;color:var(--azul)}
+.kicker{margin:0;font-size:13px;color:var(--texto-2);text-transform:capitalize}
+.apoio{margin:0 0 10px;font-size:14px;color:var(--texto-2)}
+.apoio-pequeno{font-size:13.5px;color:var(--texto-2)}
+.vazio{color:var(--texto-2);font-size:14px;background:#fff;border:1px dashed #9FB3CC;border-radius:12px;padding:14px;margin:0}
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card-contagem{min-height:88px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:12px;text-align:left;cursor:pointer;color:inherit;display:flex;flex-direction:column;justify-content:space-between;gap:6px;box-shadow:0 1px 2px rgba(11,42,74,.06)}
+.card-contagem strong{font-size:26px;line-height:1;color:var(--azul)}
+.card-contagem span{font-size:13px;color:var(--texto-2);font-weight:600}
+.destaque{background:var(--azul);color:#fff;border-radius:16px;padding:16px 16px 16px 18px;border-left:6px solid var(--laranja-claro);margin-top:12px}
+.destaque p{margin:0;font-size:13.5px;color:#D6E2F0}
+.destaque strong{display:block;font-size:28px;line-height:1.15;margin:4px 0;font-variant-numeric:tabular-nums}
+.destaque .detalhe{font-size:13.5px;color:#D6E2F0}
+.lista{display:flex;flex-direction:column;gap:10px}
+.item{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(11,42,74,.06)}
+.item-alerta{border-left:5px solid var(--laranja-claro)}
+.item-texto{display:flex;flex-direction:column;gap:2px;min-width:0}
+.item-texto strong{font-size:16px;color:var(--texto)}
+.item .btn{width:100%}
+.cliente{width:100%;min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:12px 14px;text-align:left;color:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(11,42,74,.06)}
+.cliente .item-texto{flex:1}
+.cliente strong{font-size:16px}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;align-self:flex-start}
+.cliente .pill{align-self:center}
+.em-dia{background:var(--ok-bg);color:var(--ok-fg)}
+.perto{background:var(--alerta-bg);color:var(--alerta-fg)}
+.atrasado{background:var(--erro-bg);color:var(--erro-fg)}
+.agendado{background:var(--azul-claro);color:var(--azul-2)}
+.feito-pill{background:var(--ok-bg);color:var(--ok-fg)}
+.forma{display:inline-flex;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.forma-pix{background:var(--azul-claro);color:var(--azul-2)}
+.forma-dinheiro{background:#ECFDF3;color:var(--ok-fg)}
+.forma-cartao{background:var(--laranja-fundo);color:#9A3412}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;font-size:15px;font-weight:700;border:1.5px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;line-height:1.2}
+.btn-azul{background:var(--azul-2);color:#fff}
+.btn-laranja{background:var(--laranja);color:#fff}
+.btn-wpp{background:#15803D;color:#fff}
+.btn-contorno{background:#fff;color:var(--azul-2);border-color:var(--azul-2)}
+.destaque-rota{margin-top:4px}
+.mapa-cartao{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:10px;margin-top:14px}
+.mapa-cartao svg{display:block;width:100%;height:auto;border-radius:10px}
+.legenda{margin:8px 2px 0;font-size:12.5px;color:var(--texto-2)}
+.parada{display:grid;grid-template-columns:36px 1fr;gap:12px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:12px}
+.num{width:32px;height:32px;border-radius:50%;background:var(--laranja);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.num.feito{background:var(--azul-2)}
+.parada-corpo{display:flex;flex-direction:column;gap:4px;min-width:0}
+.parada-topo{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.parada-topo strong{font-size:15.5px}
+.valor{font-weight:800;color:var(--azul);white-space:nowrap;font-variant-numeric:tabular-nums}
+.parada .btn{margin-top:6px;width:100%}
+.parada .pill{margin-top:6px;align-self:flex-start}
+.cards2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card-valor{background:#fff;border:1px solid var(--linha);border-left:5px solid var(--azul-2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.card-valor span{font-size:13px;color:var(--texto-2);font-weight:600}
+.card-valor strong{font-size:20px;color:var(--azul);font-variant-numeric:tabular-nums;line-height:1.2}
+.a-receber{font-size:14px;color:var(--texto-2);margin:12px 2px 0}
+.a-receber strong{color:var(--laranja)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#DCE6F2;padding:4px;border-radius:12px;margin:14px 0 10px}
+.seg button{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--azul-2);font-size:15px;font-weight:700;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--azul-2);color:#fff}
+.formas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.formas div{background:#fff;border:1px solid var(--linha);border-radius:12px;padding:10px;font-size:12.5px;color:var(--texto-2);display:flex;flex-direction:column;gap:2px}
+.formas strong{color:var(--azul);font-size:15px;font-variant-numeric:tabular-nums}
+.linha-caixa{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.linha-caixa .direita{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.linha-caixa strong{font-variant-numeric:tabular-nums;color:var(--azul)}
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:45;display:grid;grid-template-columns:repeat(4,1fr);background:var(--azul);padding:4px 4px 6px;box-shadow:0 -2px 10px rgba(11,42,74,.25)}
+.tabbar button{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;color:#C9D6E8;font-size:12px;font-weight:600;cursor:pointer;border-radius:10px}
+.tabbar button[aria-current="page"]{color:var(--laranja-claro)}
+.tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(11,42,74,.6);display:flex;align-items:flex-end;justify-content:center}
+.folha{width:100%;max-width:430px;max-height:88vh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:14px 18px 22px;box-shadow:0 -8px 24px rgba(11,42,74,.25)}
+.folha-puxador{width:44px;height:5px;border-radius:3px;background:#B8C6D8;margin:0 auto 6px}
+.folha h2{margin:4px 0 2px;font-size:20px}
+.folha .kicker{margin:0}
+.folha .btn{width:100%;margin-top:8px}
+.campo{display:flex;flex-direction:column}
+.campo label{font-weight:700;font-size:14px;margin:12px 0 6px;color:var(--azul)}
+.campo input,.campo select{min-height:44px;font-size:16px;padding:10px 12px;border:1.5px solid #9FB3CC;border-radius:10px;background:#fff;color:var(--texto);font-family:inherit}
+.pagamentos{display:grid;gap:10px;margin:16px 0 4px}
+.pagamentos .btn{min-height:52px;font-size:16px}
+.lista-compacta{margin-top:4px}
+.erro{color:var(--erro-fg);font-size:14px;font-weight:600;margin:10px 0 0}
+.linha{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--linha);font-size:15px}
+.linha strong{font-variant-numeric:tabular-nums;color:var(--azul)}
+.resumo-agenda{margin:14px 0 0;font-size:15px;color:var(--texto-2)}
+.resumo-agenda strong{color:var(--azul);font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,12px);z-index:60;background:var(--azul);color:#fff;padding:12px 16px;border-radius:12px;font-size:14.5px;font-weight:600;box-shadow:0 6px 18px rgba(11,42,74,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;width:max-content;max-width:calc(100% - 32px);text-align:center}
+.toast.visivel{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div class="faixa" role="note">Demonstração com dados fictícios</div>
+
+<div class="app">
+  <header class="topo">
+    <div class="marca">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8A3D" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/></svg>
+      <span id="marca">ClimaRota</span>
+    </div>
+    <button class="btn-restaurar" data-acao="restaurar" type="button">Restaurar demonstração</button>
+  </header>
+
+  <main class="conteudo">
+
+    <section id="tela-inicio" class="tela" aria-labelledby="titulo-inicio">
+      <p class="kicker" id="dataExtensa"></p>
+      <h1 id="titulo-inicio">Bom dia</h1>
+
+      <div class="cards3">
+        <button class="card-contagem" type="button" data-acao="ir" data-tab="clientes">
+          <span>Pra chamar</span><strong id="cPraChamar">0</strong>
+        </button>
+        <button class="card-contagem" type="button" data-acao="ir" data-tab="rota">
+          <span>Marcados</span><strong id="cMarcados">0</strong>
+        </button>
+        <button class="card-contagem" type="button" data-acao="ir" data-tab="rota">
+          <span>Feitos</span><strong id="cFeitos">0</strong>
+        </button>
+      </div>
+
+      <div class="destaque">
+        <p>Previsto para hoje</p>
+        <strong id="previstoHoje">R$ 0,00</strong>
+        <p class="detalhe" id="previstoDetalhe"></p>
+      </div>
+
+      <h2>Hora de limpar</h2>
+      <p class="apoio">Clientes cuja última limpeza passou de 6 meses.</p>
+      <div class="lista" id="listaHoraLimpar"></div>
+    </section>
+
+    <section id="tela-clientes" class="tela" hidden aria-labelledby="titulo-clientes">
+      <h1 id="titulo-clientes">Clientes</h1>
+      <button class="btn btn-laranja" type="button" data-acao="cadastrar" style="width:100%;margin-bottom:12px">+ Cadastrar cliente</button>
+      <div class="campo">
+        <label for="busca">Buscar por nome</label>
+        <input id="busca" name="busca" type="search" placeholder="Ex.: Dona Sônia" autocomplete="off" style="min-height:44px;font-size:16px;padding:10px 12px;border:1.5px solid #9FB3CC;border-radius:10px;font-family:inherit;background:#fff;color:var(--texto)">
+      </div>
+      <p class="apoio" id="contagemClientes" style="margin-top:10px"></p>
+      <div class="lista" id="listaClientes"></div>
+    </section>
+
+    <section id="tela-rota" class="tela" hidden aria-labelledby="titulo-rota">
+      <h1 id="titulo-rota">Rota de hoje</h1>
+      <div class="destaque destaque-rota">
+        <p>Total do dia</p>
+        <strong id="totalDia">R$ 0,00</strong>
+        <p class="detalhe" id="progressoDia"></p>
+      </div>
+      <div class="mapa-cartao" id="mapa"></div>
+      <h2>Serviços em ordem de horário</h2>
+      <div class="lista" id="listaRota"></div>
+    </section>
+
+    <section id="tela-caixa" class="tela" hidden aria-labelledby="titulo-caixa">
+      <h1 id="titulo-caixa">Caixa</h1>
+      <div class="cards2">
+        <div class="card-valor"><span>Recebido hoje</span><strong id="caixaHoje">R$ 0,00</strong></div>
+        <div class="card-valor"><span>Recebido na semana</span><strong id="caixaSemana">R$ 0,00</strong></div>
+      </div>
+      <p class="a-receber">A receber hoje: <strong id="aReceber">R$ 0,00</strong></p>
+
+      <div class="seg" role="group" aria-label="Período do caixa">
+        <button type="button" data-acao="periodo" data-periodo="hoje" aria-pressed="true">Hoje</button>
+        <button type="button" data-acao="periodo" data-periodo="semana" aria-pressed="false">Semana</button>
+      </div>
+      <div class="formas" id="resumoFormas"></div>
+      <div class="lista" id="listaCaixa"></div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar" aria-label="Navegação principal">
+    <button type="button" data-acao="ir" data-tab="inicio" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Início</span>
+    </button>
+    <button type="button" data-acao="ir" data-tab="clientes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4.5a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3"/></svg>
+      <span>Clientes</span>
+    </button>
+    <button type="button" data-acao="ir" data-tab="rota">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <span>Rota</span>
+    </button>
+    <button type="button" data-acao="ir" data-tab="caixa">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/></svg>
+      <span>Caixa</span>
+    </button>
+  </nav>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="folha" id="folha" role="dialog" aria-modal="true" aria-label="Ficha e ações">
+    <div class="folha-puxador" aria-hidden="true"></div>
+    <div id="folha-conteudo"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===== Configuração ===== */
+  var MARCA = 'ClimaRota';          // troque aqui o nome da marca
+  var NOME_TECNICO = 'Léo';
+  var VALOR_POR_APARELHO = 95;      // R$ por aparelho na limpeza periódica
+  var CHAVE = 'climarota-demo-v1';
+  var ROTULO = { 'em-dia': 'Em dia', 'perto': 'Perto de vencer', 'atrasado': 'Atrasado' };
+  var FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão' };
+  var TIPOS = ['Limpeza', 'Instalação', 'Manutenção', 'Reparo'];
+  function opcoesTipos() { return TIPOS.map(function (t) { return '<option value="' + t + '">' + t + '</option>'; }).join(''); }
+  var HORARIOS = [];
+  for (var h = 8; h <= 17; h++) { HORARIOS.push(pad(h) + ':00'); HORARIOS.push(pad(h) + ':30'); }
+
+  /* ===== Clientes fictícios (ficam fixos; o histórico fica no localStorage) ===== */
+  var SEED_CLIENTES = [
+    { id: 'c1',  nome: 'Dona Sônia',                 bairro: 'Centro',           aparelhos: 2, endereco: 'Rua das Flores, 45',        mapa: [22, 38], ultimaDias: 120 },
+    { id: 'c2',  nome: 'Padaria Sol',                bairro: 'Jardim Primavera', aparelhos: 4, endereco: 'Av. dos Ipês, 210',         mapa: [68, 30], ultimaDias: 198 },
+    { id: 'c3',  nome: 'Clínica Vida',               bairro: 'Centro',           aparelhos: 6, endereco: 'Rua Quinze de Novembro, 300', mapa: [30, 58], ultimaDias: 168 },
+    { id: 'c4',  nome: 'Seu Antônio',                bairro: 'Vila Nova',        aparelhos: 1, endereco: 'Travessa do Porto, 12',     mapa: [78, 62], ultimaDias: 245 },
+    { id: 'c5',  nome: 'Mercadinho Bom Preço',       bairro: 'Bairro Alto',      aparelhos: 3, endereco: 'Rua Bom Jesus, 88',         mapa: [52, 18], ultimaDias: 60 },
+    { id: 'c6',  nome: 'Escritório Alfa',            bairro: 'Centro',           aparelhos: 5, endereco: 'Rua Tiradentes, 510',       mapa: [40, 80], ultimaDias: 95 },
+    { id: 'c7',  nome: 'Dona Lúcia',                 bairro: 'Santa Helena',     aparelhos: 2, endereco: 'Rua da Mangueira, 7',       mapa: [14, 74], ultimaDias: 213 },
+    { id: 'c8',  nome: 'Academia Corpo Ativo',       bairro: 'Jardim Primavera', aparelhos: 8, endereco: 'Av. Beira Rio, 1200',       mapa: [84, 14], ultimaDias: 157 },
+    { id: 'c9',  nome: 'Restaurante Sabor da Terra', bairro: 'Vila Nova',        aparelhos: 3, endereco: 'Rua das Palmeiras, 66',     mapa: [60, 80], ultimaDias: 30 },
+    { id: 'c10', nome: 'Família Ribeiro',            bairro: 'Santa Helena',     aparelhos: 2, endereco: 'Rua Santa Helena, 19',      mapa: [10, 20], ultimaDias: 188 },
+    { id: 'c11', nome: 'Loja Maré Azul',             bairro: 'Bairro Alto',      aparelhos: 2, endereco: 'Rua do Farol, 230',         mapa: [46, 46], ultimaDias: 146 },
+    { id: 'c12', nome: 'Igreja Nova Esperança',      bairro: 'Centro',           aparelhos: 4, endereco: 'Praça da Matriz, 4',        mapa: [26, 44], ultimaDias: 75 }
+  ];
+
+  var CLIENTES = [];
+  function copiaSeed() { return SEED_CLIENTES.map(function (c) { return Object.assign({}, c); }); }
+
+  /* ===== Utilidades ===== */
+  var $ = function (id) { return document.getElementById(id); };
+  var moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function isoDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function hojeISO() { return isoDate(new Date()); }
+  function somaDias(iso, n) {
+    var p = iso.split('-').map(Number);
+    return isoDate(new Date(p[0], p[1] - 1, p[2] + n));
+  }
+  function diasEntre(a, b) {
+    var p = a.split('-').map(Number), q = b.split('-').map(Number);
+    return Math.round((Date.UTC(q[0], q[1] - 1, q[2]) - Date.UTC(p[0], p[1] - 1, p[2])) / 86400000);
+  }
+  function dataBR(iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function esc(t) {
+    return String(t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function norm(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function linkWhats(nome) {
+    var msg = 'Oi ' + nome + ', está na hora da limpeza do seu ar-condicionado. Posso agendar esta semana?';
+    return 'https://wa.me/?text=' + encodeURIComponent(msg);
+  }
+  function clientePorId(id) { for (var i = 0; i < CLIENTES.length; i++) if (CLIENTES[i].id === id) return CLIENTES[i]; return null; }
+
+  /* ===== Dados e persistência ===== */
+  function criarDemo() {
+    var lista = [], n = 1, hoje = hojeISO();
+    function novo(clienteId, offset, hora, status, forma) {
+      var c = clientePorId(clienteId);
+      lista.push({ id: 's' + (n++), clienteId: clienteId, data: somaDias(hoje, offset), hora: hora,
+                   status: status, forma: forma, tipo: 'Limpeza', valor: c.aparelhos * VALOR_POR_APARELHO });
+    }
+    var rodizio = ['pix', 'dinheiro', 'cartao'];
+    // Histórico de limpezas anteriores
+    SEED_CLIENTES.forEach(function (c, i) {
+      novo(c.id, -c.ultimaDias, '09:00', 'feito', rodizio[i % 3]);
+      novo(c.id, -(c.ultimaDias + 182), '10:00', 'feito', rodizio[(i + 1) % 3]);
+    });
+    // Serviços de hoje
+    novo('c12', 0, '08:00', 'feito', 'pix');
+    novo('c1', 0, '09:30', 'feito', 'dinheiro');
+    novo('c3', 0, '11:00', 'marcado', null);
+    novo('c6', 0, '14:00', 'marcado', null);
+    novo('c9', 0, '16:00', 'marcado', null);
+    // Amanhã e últimos dias (para o caixa semanal)
+    novo('c2', 1, '08:30', 'marcado', null);
+    novo('c5', -2, '10:00', 'feito', 'cartao');
+    novo('c6', -1, '15:00', 'feito', 'pix');
+    novo('c9', -3, '13:30', 'feito', 'dinheiro');
+    return lista;
+  }
+  function carregar() {
+    var clientes = copiaSeed(), servicosSalvos = null;
+    try {
+      var raw = localStorage.getItem(CHAVE);
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && Array.isArray(d.clientes)) clientes = d.clientes;
+        if (d && d.dia === hojeISO() && Array.isArray(d.servicos)) servicosSalvos = d.servicos;
+      }
+    } catch (e) { /* sem localStorage: segue com dados da demonstração */ }
+    CLIENTES = clientes;
+    return servicosSalvos || criarDemo();
+  }
+  var servicos = carregar();
+  function salvar() {
+    try { localStorage.setItem(CHAVE, JSON.stringify({ dia: hojeISO(), servicos: servicos, clientes: CLIENTES })); } catch (e) { }
+  }
+
+  /* ===== Regras ===== */
+  function ultimaLimpeza(clienteId) {
+    var datas = servicos.filter(function (s) { return s.clienteId === clienteId && s.status === 'feito'; })
+                        .map(function (s) { return s.data; }).sort();
+    return datas.length ? datas[datas.length - 1] : null;
+  }
+  function situacao(clienteId) {
+    var u = ultimaLimpeza(clienteId);
+    if (!u) return { tipo: 'atrasado', dias: null, ultima: null };
+    var dias = diasEntre(u, hojeISO());
+    var tipo = dias > 180 ? 'atrasado' : (dias > 150 ? 'perto' : 'em-dia');
+    return { tipo: tipo, dias: dias, ultima: u };
+  }
+  function temAgendaFutura(clienteId) {
+    var hoje = hojeISO();
+    return servicos.some(function (s) { return s.clienteId === clienteId && s.status === 'marcado' && s.data >= hoje; });
+  }
+  function inicioSemana() {
+    var d = new Date();
+    var dow = (d.getDay() + 6) % 7; // segunda = 0
+    return somaDias(hojeISO(), -dow);
+  }
+
+  /* ===== Renderização ===== */
+  function renderCabecalho() {
+    var agora = new Date(), hora = agora.getHours();
+    var saud = hora < 12 ? 'Bom dia' : (hora < 18 ? 'Boa tarde' : 'Boa noite');
+    var titulo = $('titulo-inicio');
+    titulo.textContent = saud + ', ' + NOME_TECNICO;
+    var extenso = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('dataExtensa').textContent = extenso.charAt(0).toUpperCase() + extenso.slice(1);
+    $('marca').textContent = MARCA;
+  }
+
+  function renderInicio() {
+    var hoje = hojeISO();
+    var pra = CLIENTES.filter(function (c) { return situacao(c.id).tipo !== 'em-dia' && !temAgendaFutura(c.id); }).length;
+    var marcados = servicos.filter(function (s) { return s.status === 'marcado' && s.data >= hoje; }).length;
+    var feitos = servicos.filter(function (s) { return s.status === 'feito' && s.data === hoje; }).length;
+    var doDia = servicos.filter(function (s) { return s.data === hoje; });
+    var previsto = doDia.reduce(function (a, s) { return a + s.valor; }, 0);
+
+    $('cPraChamar').textContent = pra;
+    $('cMarcados').textContent = marcados;
+    $('cFeitos').textContent = feitos;
+    $('previstoHoje').textContent = moeda.format(previsto);
+    $('previstoDetalhe').textContent = doDia.length + ' serviços hoje · ' + feitos + ' feitos';
+
+    var atrasados = CLIENTES.filter(function (c) { return situacao(c.id).tipo === 'atrasado'; })
+      .sort(function (a, b) { return (situacao(b.id).dias || 9999) - (situacao(a.id).dias || 9999); });
+
+    $('listaHoraLimpar').innerHTML = atrasados.length ? atrasados.map(function (c) {
+      var s = situacao(c.id);
+      var tempo = s.dias === null ? 'Sem limpeza registrada'
+        : 'Última limpeza: ' + dataBR(s.ultima) + ' · há ' + Math.floor(s.dias / 30) + ' meses';
+      var agendado = temAgendaFutura(c.id) ? '<span class="pill agendado">Já tem horário marcado</span>' : '';
+      return '<article class="item item-alerta">' +
+        '<div class="item-texto"><strong>' + esc(c.nome) + '</strong>' +
+        '<span class="apoio-pequeno">' + esc(c.bairro) + ' · ' + c.aparelhos + ' aparelhos</span>' +
+        '<span class="apoio-pequeno">' + tempo + '</span>' + agendado + '</div>' +
+        '<a class="btn btn-wpp" href="' + linkWhats(c.nome) + '" target="_blank" rel="noopener">Chamar no WhatsApp</a>' +
+        '</article>';
+    }).join('') : '<p class="vazio">Nenhum cliente passou de 6 meses sem limpeza.</p>';
+  }
+
+  function renderClientes() {
+    var q = norm($('busca').value.trim());
+    var lista = CLIENTES.filter(function (c) { return norm(c.nome).indexOf(q) !== -1; })
+      .sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+    $('contagemClientes').textContent = lista.length + ' de ' + CLIENTES.length + ' clientes';
+    if (!lista.length) {
+      $('listaClientes').innerHTML = '<p class="vazio">Nenhum cliente encontrado para “' + esc($('busca').value) + '”.</p>';
+      return;
+    }
+    $('listaClientes').innerHTML = lista.map(function (c) {
+      var s = situacao(c.id);
+      var u = s.ultima ? dataBR(s.ultima) : 'sem registro';
+      return '<button class="cliente" type="button" data-acao="ficha" data-id="' + c.id + '">' +
+        '<span class="item-texto"><strong>' + esc(c.nome) + '</strong>' +
+        '<span class="apoio-pequeno">' + esc(c.bairro) + ' · ' + c.aparelhos + ' aparelhos</span>' +
+        '<span class="apoio-pequeno">Última limpeza: ' + u + '</span></span>' +
+        '<span class="pill ' + s.tipo + '">' + ROTULO[s.tipo] + '</span>' +
+        '</button>';
+    }).join('');
+  }
+
+  function mapaSVG(paradas) {
+    if (!paradas.length) return '<p class="vazio">Sem paradas marcadas para hoje.</p>';
+    var pts = paradas.map(function (s) { return clientePorId(s.clienteId).mapa; });
+    var linha = pts.length > 1
+      ? '<polyline points="' + pts.map(function (p) { return p.join(','); }).join(' ') +
+        '" fill="none" stroke="#134B8A" stroke-width="1.2" stroke-dasharray="3 2" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '';
+    var marcas = paradas.map(function (s, i) {
+      var p = clientePorId(s.clienteId).mapa;
+      var cor = s.status === 'feito' ? '#134B8A' : '#C2410C';
+      return '<g><circle cx="' + p[0] + '" cy="' + p[1] + '" r="5.2" fill="' + cor + '" stroke="#fff" stroke-width="1.2"/>' +
+        '<text x="' + p[0] + '" y="' + (p[1] + 0.4) + '" text-anchor="middle" dominant-baseline="central" font-size="4.6" font-weight="700" fill="#fff">' + (i + 1) + '</text></g>';
+    }).join('');
+    return '<svg viewBox="0 0 100 100" role="img" aria-label="Mapa ilustrativo com ' + paradas.length + ' paradas numeradas">' +
+      '<rect width="100" height="100" fill="#EAF1F9"/>' +
+      '<g stroke="#C9D7E8" stroke-width="2.2" fill="none"><path d="M0 28H100M0 62H100M34 0V100M70 0V100"/></g>' +
+      '<path d="M0 46 Q 50 40 100 52" stroke="#D7E0EC" stroke-width="4" fill="none"/>' +
+      linha + marcas + '</svg>' +
+      '<p class="legenda">Laranja: a fazer · Azul: feito. Mapa ilustrativo, sem escala.</p>';
+  }
+
+  function renderRota() {
+    var hoje = hojeISO();
+    var lista = servicos.filter(function (s) { return s.data === hoje; })
+      .sort(function (a, b) { return a.hora.localeCompare(b.hora); });
+    var total = lista.reduce(function (a, s) { return a + s.valor; }, 0);
+    var feitos = lista.filter(function (s) { return s.status === 'feito'; }).length;
+    $('totalDia').textContent = moeda.format(total);
+    $('progressoDia').textContent = feitos + ' de ' + lista.length + ' serviços feitos';
+    $('mapa').innerHTML = mapaSVG(lista);
+
+    $('listaRota').innerHTML = lista.length ? lista.map(function (s, i) {
+      var c = clientePorId(s.clienteId);
+      var feito = s.status === 'feito';
+      var acao = feito
+        ? '<span class="pill feito-pill">Feito · ' + FORMAS[s.forma] + '</span>'
+        : '<button class="btn btn-azul" type="button" data-acao="feito" data-id="' + s.id + '">Marcar como feito</button>';
+      return '<article class="parada">' +
+        '<span class="num' + (feito ? ' feito' : '') + '" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<div class="parada-corpo">' +
+        '<div class="parada-topo"><strong>' + s.hora + ' · ' + esc(c.nome) + '</strong><span class="valor">' + moeda.format(s.valor) + '</span></div>' +
+        '<span class="apoio-pequeno"><strong>' + esc(s.tipo || 'Limpeza') + '</strong> · ' + esc(c.endereco) + ' · ' + esc(c.bairro) + '</span>' +
+        acao + '</div></article>';
+    }).join('') : '<p class="vazio">Nenhum serviço marcado para hoje. Agende um cliente na aba Clientes.</p>';
+  }
+
+  var periodoCaixa = 'hoje';
+  function renderCaixa() {
+    var hoje = hojeISO(), ini = inicioSemana();
+    var pagosHoje = servicos.filter(function (s) { return s.status === 'feito' && s.data === hoje; });
+    var pagosSemana = servicos.filter(function (s) { return s.status === 'feito' && s.data >= ini && s.data <= hoje; });
+    var aReceber = servicos.filter(function (s) { return s.status === 'marcado' && s.data === hoje; })
+      .reduce(function (a, s) { return a + s.valor; }, 0);
+    var somaH = pagosHoje.reduce(function (a, s) { return a + s.valor; }, 0);
+    var somaS = pagosSemana.reduce(function (a, s) { return a + s.valor; }, 0);
+
+    $('caixaHoje').textContent = moeda.format(somaH);
+    $('caixaSemana').textContent = moeda.format(somaS);
+    $('aReceber').textContent = moeda.format(aReceber);
+
+    var base = periodoCaixa === 'hoje' ? pagosHoje : pagosSemana;
+    var porForma = { pix: 0, dinheiro: 0, cartao: 0 };
+    base.forEach(function (s) { if (porForma[s.forma] !== undefined) porForma[s.forma] += s.valor; });
+    $('resumoFormas').innerHTML = Object.keys(FORMAS).map(function (k) {
+      return '<div>' + FORMAS[k] + '<strong>' + moeda.format(porForma[k]) + '</strong></div>';
+    }).join('');
+
+    var botoes = document.querySelectorAll('[data-acao="periodo"]');
+    for (var i = 0; i < botoes.length; i++) {
+      botoes[i].setAttribute('aria-pressed', String(botoes[i].dataset.periodo === periodoCaixa));
+    }
+
+    var ordenados = base.slice().sort(function (a, b) { return (b.data + b.hora).localeCompare(a.data + a.hora); });
+    $('listaCaixa').innerHTML = ordenados.length ? ordenados.map(function (s) {
+      var c = clientePorId(s.clienteId);
+      return '<div class="item"><div class="linha-caixa">' +
+        '<div class="item-texto"><strong>' + esc(c.nome) + '</strong>' +
+        '<span class="apoio-pequeno">' + dataBR(s.data) + ' · ' + s.hora + ' · ' + esc(s.tipo || 'Limpeza') + '</span></div>' +
+        '<div class="direita"><span class="forma forma-' + s.forma + '">' + FORMAS[s.forma] + '</span>' +
+        '<strong>' + moeda.format(s.valor) + '</strong></div></div></div>';
+    }).join('') : '<p class="vazio">Nenhum pagamento recebido neste período.</p>';
+  }
+
+  function renderTudo() {
+    renderCabecalho();
+    renderInicio();
+    renderClientes();
+    renderRota();
+    renderCaixa();
+  }
+
+  /* ===== Navegação, folha e aviso ===== */
+  function irPara(tab) {
+    document.querySelectorAll('.tela').forEach(function (s) { s.hidden = s.id !== 'tela-' + tab; });
+    document.querySelectorAll('.tabbar button').forEach(function (b) {
+      if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function abrirFolha(html) {
+    $('folha-conteudo').innerHTML = html;
+    $('overlay').hidden = false;
+    document.body.style.overflow = 'hidden';
+    var primeiro = $('folha-conteudo').querySelector('button, select');
+    if (primeiro) primeiro.focus();
+  }
+  function fechar() {
+    $('overlay').hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  var tTimer;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('visivel');
+    clearTimeout(tTimer);
+    tTimer = setTimeout(function () { t.classList.remove('visivel'); }, 2600);
+  }
+
+  function abrirFicha(clienteId) {
+    var c = clientePorId(clienteId), s = situacao(c.id);
+    var historico = servicos.filter(function (x) { return x.clienteId === c.id && x.status === 'feito'; })
+      .sort(function (a, b) { return (b.data + b.hora).localeCompare(a.data + a.hora); });
+    var linhas = historico.length ? historico.map(function (x) {
+      return '<div class="linha"><span>' + dataBR(x.data) + ' · ' + esc(x.tipo || 'Limpeza') + ' · ' + FORMAS[x.forma] + '</span><strong>' + moeda.format(x.valor) + '</strong></div>';
+    }).join('') : '<p class="apoio">Nenhum serviço registrado.</p>';
+    abrirFolha(
+      '<p class="kicker">' + esc(c.bairro) + ' · ' + esc(c.endereco) + '</p>' +
+      '<h2>' + esc(c.nome) + '</h2>' +
+      '<p class="apoio">' + c.aparelhos + ' aparelhos · <span class="pill ' + s.tipo + '">' + ROTULO[s.tipo] + '</span></p>' +
+      '<h3>Histórico de serviços</h3>' +
+      '<div class="lista-compacta">' + linhas + '</div>' +
+      '<button class="btn btn-laranja" type="button" data-acao="agendar" data-id="' + c.id + '">Agendar</button>' +
+      '<a class="btn btn-wpp" href="' + linkWhats(c.nome) + '" target="_blank" rel="noopener">Chamar no WhatsApp</a>' +
+      '<button class="btn btn-contorno" type="button" data-acao="fechar">Fechar</button>'
+    );
+  }
+
+  function abrirAgendar(clienteId) {
+    var c = clientePorId(clienteId);
+    var horas = HORARIOS.map(function (h) {
+      return '<option value="' + h + '"' + (h === '09:00' ? ' selected' : '') + '>' + h + '</option>';
+    }).join('');
+    abrirFolha(
+      '<h2>Agendar limpeza</h2>' +
+      '<p class="apoio">' + esc(c.nome) + ' · ' + c.aparelhos + ' aparelhos</p>' +
+      '<div class="campo"><label for="agendaTipo">Tipo de serviço</label><select id="agendaTipo">' + opcoesTipos() + '</select></div>' +
+      '<div class="campo"><label for="agendaDia">Dia</label>' +
+      '<select id="agendaDia"><option value="0">Hoje</option><option value="1">Amanhã</option><option value="2">Depois de amanhã</option></select></div>' +
+      '<div class="campo"><label for="agendaHora">Horário</label><select id="agendaHora">' + horas + '</select></div>' +
+      '<p class="resumo-agenda">Valor previsto: <strong>' + moeda.format(c.aparelhos * VALOR_POR_APARELHO) + '</strong></p>' +
+      '<button class="btn btn-laranja" type="button" data-acao="confirmar" data-id="' + c.id + '">Confirmar agendamento</button>' +
+      '<button class="btn btn-contorno" type="button" data-acao="ficha" data-id="' + c.id + '">Voltar</button>'
+    );
+  }
+
+  function confirmarAgendar(clienteId) {
+    var c = clientePorId(clienteId);
+    var offset = Number($('agendaDia').value);
+    var hora = $('agendaHora').value;
+    var data = somaDias(hojeISO(), offset);
+    servicos.push({ id: 's' + Date.now().toString(36), clienteId: c.id, data: data, hora: hora,
+                    status: 'marcado', forma: null, tipo: $('agendaTipo').value, valor: c.aparelhos * VALOR_POR_APARELHO });
+    salvar();
+    fechar();
+    renderTudo();
+    toast('Agendado: ' + c.nome + ', ' + dataBR(data) + ' às ' + hora);
+  }
+
+  function abrirPagamento(servicoId) {
+    var s = servicos.find(function (x) { return x.id === servicoId; });
+    if (!s) return;
+    var c = clientePorId(s.clienteId);
+    abrirFolha(
+      '<h2>Como foi o pagamento?</h2>' +
+      '<p class="apoio">' + esc(c.nome) + ' · ' + s.hora + ' · ' + moeda.format(s.valor) + '</p>' +
+      '<div class="pagamentos">' +
+      '<button class="btn btn-azul" type="button" data-acao="pagar" data-id="' + s.id + '" data-forma="pix">Pix</button>' +
+      '<button class="btn btn-azul" type="button" data-acao="pagar" data-id="' + s.id + '" data-forma="dinheiro">Dinheiro</button>' +
+      '<button class="btn btn-azul" type="button" data-acao="pagar" data-id="' + s.id + '" data-forma="cartao">Cartão</button>' +
+      '</div>' +
+      '<button class="btn btn-contorno" type="button" data-acao="fechar">Cancelar</button>'
+    );
+  }
+
+  function registrarPagamento(servicoId, forma) {
+    var s = servicos.find(function (x) { return x.id === servicoId; });
+    if (!s) return;
+    s.status = 'feito';
+    s.forma = forma;
+    salvar();
+    fechar();
+    renderTudo();
+    toast('Serviço feito · ' + FORMAS[forma] + ' · ' + moeda.format(s.valor));
+  }
+
+  function restaurar() {
+    CLIENTES = copiaSeed();
+    servicos = criarDemo();
+    salvar();
+    fechar();
+    renderTudo();
+    toast('Demonstração restaurada');
+  }
+
+  function abrirCadastro() {
+    abrirFolha(
+      '<h2>Cadastrar cliente</h2>' +
+      '<p class="apoio">Só o nome é obrigatório. Os outros campos ajudam a organizar a rota.</p>' +
+      '<div class="campo"><label for="novoNome">Nome</label><input id="novoNome" type="text" maxlength="60" autocomplete="off" placeholder="Ex.: Mercado da Esquina"></div>' +
+      '<div class="campo"><label for="novoBairro">Bairro</label><input id="novoBairro" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Vila Nova"></div>' +
+      '<div class="campo"><label for="novoEndereco">Endereço</label><input id="novoEndereco" type="text" maxlength="80" autocomplete="off" placeholder="Rua e número"></div>' +
+      '<div class="campo"><label for="novoAparelhos">Quantidade de aparelhos</label><input id="novoAparelhos" type="number" inputmode="numeric" min="1" max="30" value="1"></div>' +
+      '<h3>Serviço já realizado (opcional)</h3>' +
+      '<p class="apoio">Se o cliente já foi atendido, registre o tipo de serviço, a data e a forma de pagamento. Valor vazio usa R$ ' + VALOR_POR_APARELHO + ' por aparelho.</p>' +
+      '<div class="campo"><label for="novoTipo">Tipo de serviço</label><select id="novoTipo">' + opcoesTipos() + '</select></div>' +
+      '<div class="campo"><label for="novoData">Data do serviço</label><input id="novoData" type="date" max="' + hojeISO() + '"></div>' +
+      '<div class="campo"><label for="novoValor">Valor (R$)</label><input id="novoValor" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 190"></div>' +
+      '<div class="campo"><label for="novoForma">Forma de pagamento</label><select id="novoForma"><option value="">Escolha</option><option value="pix">Pix</option><option value="dinheiro">Dinheiro</option><option value="cartao">Cartão</option></select></div>' +
+      '<p class="erro" id="erroCadastro" role="alert"></p>' +
+      '<button class="btn btn-laranja" type="button" data-acao="salvar-cliente">Salvar cliente</button>' +
+      '<button class="btn btn-contorno" type="button" data-acao="fechar">Cancelar</button>'
+    );
+    $('novoNome').focus();
+  }
+
+  function salvarCliente() {
+    var nome = $('novoNome').value.trim();
+    var bairro = $('novoBairro').value.trim();
+    var endereco = $('novoEndereco').value.trim();
+    var aparelhos = parseInt($('novoAparelhos').value, 10);
+    var dataServ = $('novoData').value;
+    var valorInf = $('novoValor').value;
+    var forma = $('novoForma').value;
+    var tipoServ = $('novoTipo').value;
+    var erro = '';
+    if (!nome) erro = 'Informe o nome do cliente.';
+    else if (CLIENTES.some(function (c) { return norm(c.nome) === norm(nome); })) erro = 'Já existe um cliente com esse nome.';
+    else if (!(aparelhos >= 1 && aparelhos <= 30)) erro = 'Informe de 1 a 30 aparelhos.';
+    else if (dataServ && dataServ > hojeISO()) erro = 'A data do serviço não pode ser futura.';
+    else if (dataServ && !forma) erro = 'Escolha a forma de pagamento do serviço.';
+    else if (dataServ && valorInf !== '' && !(parseFloat(valorInf) >= 0)) erro = 'Informe um valor válido.';
+    if (erro) { $('erroCadastro').textContent = erro; $('novoNome').focus(); return; }
+    var novoId = 'n' + Date.now().toString(36);
+    CLIENTES.push({
+      id: novoId,
+      nome: nome,
+      bairro: bairro || 'Sem bairro',
+      aparelhos: aparelhos,
+      endereco: endereco || 'Endereço não informado',
+      mapa: [8 + Math.round(Math.random() * 84), 8 + Math.round(Math.random() * 70)]
+    });
+    if (dataServ) {
+      servicos.push({
+        id: 's' + Date.now().toString(36),
+        clienteId: novoId,
+        data: dataServ,
+        hora: '09:00',
+        status: 'feito',
+        forma: forma,
+        tipo: tipoServ,
+        valor: valorInf !== '' ? Math.round(parseFloat(valorInf) * 100) / 100 : aparelhos * VALOR_POR_APARELHO
+      });
+    }
+    salvar();
+    fechar();
+    renderTudo();
+    toast('Cliente cadastrado: ' + nome);
+  }
+
+  /* ===== Eventos ===== */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-acao]');
+    if (!el) return;
+    var acao = el.dataset.acao;
+    if (acao === 'ir') irPara(el.dataset.tab);
+    else if (acao === 'ficha') abrirFicha(el.dataset.id);
+    else if (acao === 'agendar') abrirAgendar(el.dataset.id);
+    else if (acao === 'confirmar') confirmarAgendar(el.dataset.id);
+    else if (acao === 'feito') abrirPagamento(el.dataset.id);
+    else if (acao === 'pagar') registrarPagamento(el.dataset.id, el.dataset.forma);
+    else if (acao === 'periodo') { periodoCaixa = el.dataset.periodo; renderCaixa(); }
+    else if (acao === 'fechar') fechar();
+    else if (acao === 'restaurar') restaurar();
+    else if (acao === 'cadastrar') abrirCadastro();
+    else if (acao === 'salvar-cliente') salvarCliente();
+  });
+  $('overlay').addEventListener('click', function (e) { if (e.target.id === 'overlay') fechar(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
+  $('busca').addEventListener('input', renderClientes);
+
+  /* ===== Início ===== */
+  renderTudo();
+  irPara('inicio');
+})();
+</script>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
